@@ -3,5 +3,6 @@ package main
 import "fmt"
 
 func main() {
-    fmt.Println("Hello, World!")
+	hello := "Hello, World!"
+	fmt.Println(hello)
 }
