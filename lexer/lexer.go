@@ -17,6 +17,27 @@ type Lexer struct {
 
 /////////////// PRIVATE FUNCTIONS ////////////////
 
+// Count white space characters at the beginning of the string.
+func countLeadingWhitespace(str string) int {
+	end := 0
+
+	for i, r := range str {
+		if !unicode.IsSpace(r) {
+			end = i
+			break
+		}
+	}
+
+	if end == 0 {
+		firstRune, _ := utf8.DecodeRuneInString(str)
+		if unicode.IsSpace(firstRune) {
+			end = len(str)
+		}
+	}
+
+	return end
+}
+
 // Get the first word in a string.
 // If the first rune is not a letter or number the returned string will be empty.
 func fisrtWord(s string) string {
@@ -45,28 +66,6 @@ func isPunctuation(r rune) bool {
 
 /////////////// PRIVATE METHODS ////////////////
 
-// Skip white space characters in the input text.
-func (lx *Lexer) skipWhitespace() {
-	str := lx.input[lx.rp:]
-	end := 0
-
-	for i, r := range str {
-		if !unicode.IsSpace(r) {
-			end = i
-			break
-		}
-	}
-
-	if end == 0 {
-		firstRune, _ := utf8.DecodeLastRuneInString(str)
-		if unicode.IsSpace(firstRune) {
-			end = len(str)
-		}
-	}
-
-	lx.rp += end
-}
-
 func (lx *Lexer) peekCommand() (token.Token, error) {
 	str := lx.input[lx.rp:]
 	end := 0
@@ -78,22 +77,44 @@ func (lx *Lexer) peekCommand() (token.Token, error) {
 
 	tokenType, exists := token.Keywords[cmd]
 	if !exists {
-		maxRunes := 10
-		errorString := fmt.Sprintf("Unknown command: >%.*s", maxRunes, str)
+		maxContextLen := 20
+		errorString := fmt.Sprintf("Unknown command: >%.*s", maxContextLen, str)
 
-		if len(str) > maxRunes {
+		if len(str) > maxContextLen {
 			errorString += "..."
 		}
 
-		return token.Token{Id: token.Unknown, Val: cmd}, errors.New(errorString)
+		return token.Token{}, errors.New(errorString)
 	}
 
+	tok := token.Token{Id: tokenType}
 	end += len(cmd)
-	if str[end] != ')' {
-		maxRunes := 10
-		errorString := fmt.Sprintf("Missing closing parenthesis: >%.*s", maxRunes, str)
 
-		if len(str) > maxRunes {
+	for str[end] == ',' {
+		end++
+		end += countLeadingWhitespace(str[end:])
+		arg := fisrtWord(str[end:])
+
+		if len(arg) < 1 {
+			maxContextLen := 20
+			errorString := fmt.Sprintf("Missing argument after comma: >%.*s", maxContextLen, str)
+
+			if len(str) > maxContextLen {
+				errorString += "..."
+			}
+
+			return token.Token{}, errors.New(errorString)
+		}
+
+		tok.Args = append(tok.Args, arg)
+		end += len(arg)
+	}
+
+	if str[end] != ')' {
+		maxContextLen := 20
+		errorString := fmt.Sprintf("Missing closing parenthesis: >%.*s", maxContextLen, str)
+
+		if len(str) > maxContextLen {
 			errorString += "..."
 		}
 
@@ -101,7 +122,8 @@ func (lx *Lexer) peekCommand() (token.Token, error) {
 	}
 
 	end++
-	return token.Token{Id: tokenType, Val: str[:end]}, nil
+	tok.Val = str[:end]
+	return tok, nil
 }
 
 func (lx *Lexer) peekQuote() (token.Token, error) {
@@ -116,10 +138,10 @@ func (lx *Lexer) peekQuote() (token.Token, error) {
 	}
 
 	if end == 0 {
-		maxRunes := 10
-		errorString := fmt.Sprintf("Missing closing quote: >%.*s", maxRunes, str)
+		maxContextLen := 20
+		errorString := fmt.Sprintf("Missing closing quote: >%.*s", maxContextLen, str)
 
-		if len(str) > maxRunes {
+		if len(str) > maxContextLen {
 			errorString += "..."
 		}
 
@@ -144,7 +166,7 @@ func (lx *Lexer) peekPunctuation() (token.Token, error) {
 		end = len(str)
 	}
 
-	return token.Token{Id: token.Quote, Val: str[:end]}, nil
+	return token.Token{Id: token.Punctuation, Val: str[:end]}, nil
 }
 
 // Return the next word token without advancing the rune pointer.
@@ -155,13 +177,14 @@ func (lx *Lexer) peekWord() (token.Token, error) {
 	for i, r := range str {
 		if !unicode.IsLetter(r) && !unicode.IsNumber(r) {
 			end = i
+			break
 		}
 	}
 
 	if end == 0 {
 		firstRune, _ := utf8.DecodeRuneInString(str)
 
-		if unicode.IsLetter(firstRune) && unicode.IsNumber(firstRune) {
+		if unicode.IsLetter(firstRune) || unicode.IsNumber(firstRune) {
 			end = len(str)
 		}
 	}
@@ -178,7 +201,7 @@ func New(input_text string) Lexer {
 
 // Return the next token in the input text.
 func (lx *Lexer) PeekNext() (token.Token, error) {
-	lx.skipWhitespace()
+	lx.rp += countLeadingWhitespace(lx.input[lx.rp:])
 
 	if lx.rp >= len(lx.input) {
 		return token.Token{Id: token.EOF}, nil

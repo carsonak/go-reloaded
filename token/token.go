@@ -1,5 +1,7 @@
 package token
 
+import "fmt"
+
 type Type int
 
 const (
@@ -33,4 +35,22 @@ type Token struct {
 	Id   Type
 	Val  string
 	Args []string
+}
+
+func (tok Token) ToString() string {
+	IdAsString := map[Type]string{
+		Unknown:     "Unknown",
+		EOF:         "EOF",
+		Punctuation: "Punctuation",
+		Quote:       "Quote",
+		Word:        "Word",
+		ArticleA:    "ArticleA",
+		Bin:         "Bin",
+		Cap:         "Cap",
+		Hex:         "Hex",
+		Low:         "Low",
+		Up:          "Up",
+	}
+
+	return fmt.Sprintf("{ %s, %q, %v }", IdAsString[tok.Id], tok.Val, tok.Args)
 }
