@@ -4,8 +4,10 @@ type Type int
 
 const (
 	Unknown Type = iota
-	Word
+	EOF
 	Punctuation
+	Quote
+	Word
 
 	// Articles
 	ArticleA
@@ -29,6 +31,6 @@ var Keywords = map[string]Type{
 // Represents a token used by the lexer.
 type Token struct {
 	Id   Type
-	Args []string
 	Val  string
+	Args []string
 }
