@@ -64,6 +64,12 @@ func isPunctuation(r rune) bool {
 	return r == '.' || r == ',' || r == '!' || r == '?' || r == ':' || r == ';'
 }
 
+func isUnknown(r rune) bool {
+	return r != '(' && r != '\'' &&
+		!isPunctuation(r) && !unicode.IsLetter(r) &&
+		!unicode.IsNumber(r) && !unicode.IsSpace(r)
+}
+
 /////////////// PRIVATE METHODS ////////////////
 
 func (lx *Lexer) peekCommand() (token.Token, error) {
@@ -192,6 +198,28 @@ func (lx *Lexer) peekWord() (token.Token, error) {
 	return token.Token{Id: token.Word, Val: str[:end]}, nil
 }
 
+func (lx *Lexer) peekUnknown() (token.Token, error) {
+	str := lx.input[lx.rp:]
+	end := 0
+
+	for i, r := range str {
+		if !isUnknown(r) {
+			end = i
+			break
+		}
+	}
+
+	if end == 0 {
+		firstRune, _ := utf8.DecodeRuneInString(str)
+
+		if isUnknown(firstRune) {
+			end = len(str)
+		}
+	}
+
+	return token.Token{Id: token.Unknown, Val: str[:end]}, nil
+}
+
 /////////////// PUBLIC METHODS /////////////////
 
 // Return a new instance of a Lexer struct initialised with the given text.
@@ -207,8 +235,8 @@ func (lx *Lexer) PeekNext() (token.Token, error) {
 		return token.Token{Id: token.EOF}, nil
 	}
 
-	var err error = nil
 	var tok token.Token
+	var err error = nil
 	firstRune, _ := utf8.DecodeRuneInString(lx.input[lx.rp:])
 
 	if firstRune == '(' {
@@ -217,11 +245,13 @@ func (lx *Lexer) PeekNext() (token.Token, error) {
 		tok, err = lx.peekQuote()
 	} else if isPunctuation(firstRune) {
 		tok, err = lx.peekPunctuation()
-	} else {
+	} else if unicode.IsLetter(firstRune) || unicode.IsNumber(firstRune) {
 		tok, err = lx.peekWord()
 		if err == nil && (tok.Val == "a" || tok.Val == "A") {
 			tok.Id = token.ArticleA
 		}
+	} else {
+		tok, err = lx.peekUnknown()
 	}
 
 	return tok, err

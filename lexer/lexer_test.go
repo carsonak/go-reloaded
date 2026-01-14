@@ -180,7 +180,107 @@ func TestUpCommandToken(t *testing.T) {
 	}
 }
 
-// words
+// Punctuation
+
+func TestPeriodToken(t *testing.T) {
+	l := New(".")
+
+	tok, err := l.PeekNext()
+	if err != nil || tok.Id != token.Punctuation {
+		t.Errorf("Expected peeking returns a punctuation token. Error: %v", err)
+	}
+
+	tok, err = l.NextToken()
+	if err != nil || tok.Id != token.Punctuation {
+		t.Errorf("Expected next returns a punctuation token. Error: %v", err)
+	}
+}
+
+func TestCommaToken(t *testing.T) {
+	l := New(",")
+
+	tok, err := l.PeekNext()
+	if err != nil || tok.Id != token.Punctuation {
+		t.Errorf("Expected peeking returns a punctuation token. Error: %v", err)
+	}
+
+	tok, err = l.NextToken()
+	if err != nil || tok.Id != token.Punctuation {
+		t.Errorf("Expected next returns a punctuation token. Error: %v", err)
+	}
+}
+
+func TestExclamationToken(t *testing.T) {
+	l := New("!")
+
+	tok, err := l.PeekNext()
+	if err != nil || tok.Id != token.Punctuation {
+		t.Errorf("Expected peeking returns a punctuation token. Error: %v", err)
+	}
+
+	tok, err = l.NextToken()
+	if err != nil || tok.Id != token.Punctuation {
+		t.Errorf("Expected next returns a punctuation token. Error: %v", err)
+	}
+}
+
+func TestQuestionToken(t *testing.T) {
+	l := New("?")
+
+	tok, err := l.PeekNext()
+	if err != nil || tok.Id != token.Punctuation {
+		t.Errorf("Expected peeking returns a punctuation token. Error: %v", err)
+	}
+
+	tok, err = l.NextToken()
+	if err != nil || tok.Id != token.Punctuation {
+		t.Errorf("Expected next returns a punctuation token. Error: %v", err)
+	}
+}
+
+func TestColonToken(t *testing.T) {
+	l := New(":")
+
+	tok, err := l.PeekNext()
+	if err != nil || tok.Id != token.Punctuation {
+		t.Errorf("Expected peeking returns a punctuation token. Error: %v", err)
+	}
+
+	tok, err = l.NextToken()
+	if err != nil || tok.Id != token.Punctuation {
+		t.Errorf("Expected next returns a punctuation token. Error: %v", err)
+	}
+}
+
+func TestSemicolonToken(t *testing.T) {
+	l := New(";")
+
+	tok, err := l.PeekNext()
+	if err != nil || tok.Id != token.Punctuation {
+		t.Errorf("Expected peeking returns a punctuation token. Error: %v", err)
+	}
+
+	tok, err = l.NextToken()
+	if err != nil || tok.Id != token.Punctuation {
+		t.Errorf("Expected next returns a punctuation token. Error: %v", err)
+	}
+}
+
+func TestPunctuationToken(t *testing.T) {
+	l := New(".,!?:;")
+
+	tok, err := l.PeekNext()
+	if err != nil || tok.Id != token.Punctuation {
+		t.Errorf("Expected peeking returns a punctuation token. Error: %v", err)
+	}
+
+	tok, err = l.NextToken()
+	if err != nil || tok.Id != token.Punctuation {
+		t.Errorf("Expected next returns a punctuation token. Error: %v", err)
+	}
+}
+
+// word
 
 func TestWordToken(t *testing.T) {
 	l := New("Fuzz")
@@ -195,3 +295,48 @@ func TestWordToken(t *testing.T) {
 		t.Errorf("Expected next returns a word token. Error: %v", err)
 	}
 }
+
+// Indefinite article 'a'
+
+func TestArticleToken(t *testing.T) {
+	l := New("a")
+
+	tok, err := l.PeekNext()
+	if err != nil || tok.Id != token.ArticleA {
+		t.Errorf("Expected peeking returns an article token. Error: %v", err)
+	}
+
+	tok, err = l.NextToken()
+	if err != nil || tok.Id != token.ArticleA {
+		t.Errorf("Expected next returns an article token. Error: %v", err)
+	}
+}
+
+// Unknown token
+
+func TestUnknownToken(t *testing.T) {
+	l := New("*")
+
+	tok, err := l.PeekNext()
+	if err != nil || tok.Id != token.Unknown {
+		t.Errorf("Expected peeking returns an unknown token. Error: %v", err)
+	}
+
+	tok, err = l.NextToken()
+	if err != nil || tok.Id != token.Unknown {
+		t.Errorf("Expected next returns an unknown token. Error: %v", err)
+	}
+}
+
+// TODO: All
+
+// func TestAllTokens(t *testing.T) {
+// 	l := New(" it (cap) was ,    it was                            (up)" +
+// 		"Punctuation tests are ... kinda boring" +
+// 		"foolishness (cap, 6),itwastheepochofbelief,    ,,darkness it?" +
+// 		"   spring!IT!!!WAS THE (low, 3) winter of despair. (up, 3)  " +
+// 		"123 00 - 123 ^ 77 & 2%19) 1023456789abcdef (hex) " +
+// 		"1000000100011010001010110011110001001101010111100110111101111 (bin) " +
+// 		"There it was. A amazing rock!   'Elton John '")
+// 	expectedTokens := []token.Token{{}}
+// }
