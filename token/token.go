@@ -23,6 +23,27 @@ const (
 	Up
 )
 
+// Represents a token used by the lexer.
+type Token struct {
+	Id   Type
+	Val  string
+	Args []string
+}
+
+var IdAsString = map[Type]string{
+	ArticleA:    "ArticleA",
+	Bin:         "Bin",
+	Cap:         "Cap",
+	EOF:         "EOF",
+	Hex:         "Hex",
+	Low:         "Low",
+	Punctuation: "Punctuation",
+	Quote:       "Quote",
+	Unknown:     "Unknown",
+	Up:          "Up",
+	Word:        "Word",
+}
+
 var Keywords = map[string]Type{
 	"bin": Bin,
 	"cap": Cap,
@@ -31,27 +52,6 @@ var Keywords = map[string]Type{
 	"up":  Up,
 }
 
-// Represents a token used by the lexer.
-type Token struct {
-	Id   Type
-	Val  string
-	Args []string
-}
-
 func (tok Token) ToString() string {
-	IdAsString := map[Type]string{
-		ArticleA:    "ArticleA",
-		Bin:         "Bin",
-		Cap:         "Cap",
-		EOF:         "EOF",
-		Hex:         "Hex",
-		Low:         "Low",
-		Punctuation: "Punctuation",
-		Quote:       "Quote",
-		Unknown:     "Unknown",
-		Up:          "Up",
-		Word:        "Word",
-	}
-
 	return fmt.Sprintf("{ %s, %q, %v }", IdAsString[tok.Id], tok.Val, tok.Args)
 }
