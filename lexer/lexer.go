@@ -72,8 +72,8 @@ func isUnknown(r rune) bool {
 
 /////////////// PRIVATE METHODS ////////////////
 
-func (lx *Lexer) peekCommand() (token.Token, error) {
-	str := lx.input[lx.rp:]
+func (lxr *Lexer) peekCommand() (token.Token, error) {
+	str := lxr.input[lxr.rp:]
 	end := 0
 	_, runeLen := utf8.DecodeRuneInString(str)
 
@@ -132,8 +132,8 @@ func (lx *Lexer) peekCommand() (token.Token, error) {
 	return tok, nil
 }
 
-func (lx *Lexer) peekQuote() (token.Token, error) {
-	str := lx.input[lx.rp:]
+func (lxr *Lexer) peekQuote() (token.Token, error) {
+	str := lxr.input[lxr.rp:]
 	end := 0
 
 	for i, r := range str {
@@ -157,8 +157,8 @@ func (lx *Lexer) peekQuote() (token.Token, error) {
 	return token.Token{Id: token.Quote, Val: str[:end]}, nil
 }
 
-func (lx *Lexer) peekPunctuation() (token.Token, error) {
-	str := lx.input[lx.rp:]
+func (lxr *Lexer) peekPunctuation() (token.Token, error) {
+	str := lxr.input[lxr.rp:]
 	end := 0
 
 	for i, r := range str {
@@ -176,8 +176,8 @@ func (lx *Lexer) peekPunctuation() (token.Token, error) {
 }
 
 // Return the next word token without advancing the rune pointer.
-func (lx *Lexer) peekWord() (token.Token, error) {
-	str := lx.input[lx.rp:]
+func (lxr *Lexer) peekWord() (token.Token, error) {
+	str := lxr.input[lxr.rp:]
 	end := 0
 
 	for i, r := range str {
@@ -198,8 +198,8 @@ func (lx *Lexer) peekWord() (token.Token, error) {
 	return token.Token{Id: token.Word, Val: str[:end]}, nil
 }
 
-func (lx *Lexer) peekUnknown() (token.Token, error) {
-	str := lx.input[lx.rp:]
+func (lxr *Lexer) peekUnknown() (token.Token, error) {
+	str := lxr.input[lxr.rp:]
 	end := 0
 
 	for i, r := range str {
@@ -228,41 +228,41 @@ func New(input_text string) Lexer {
 }
 
 // Return the next token in the input text.
-func (lx *Lexer) PeekNext() (token.Token, error) {
-	lx.rp += countLeadingWhitespace(lx.input[lx.rp:])
+func (lxr *Lexer) PeekNext() (token.Token, error) {
+	lxr.rp += countLeadingWhitespace(lxr.input[lxr.rp:])
 
-	if lx.rp >= len(lx.input) {
+	if lxr.rp >= len(lxr.input) {
 		return token.Token{Id: token.EOF}, nil
 	}
 
 	var tok token.Token
 	var err error = nil
-	firstRune, _ := utf8.DecodeRuneInString(lx.input[lx.rp:])
+	firstRune, _ := utf8.DecodeRuneInString(lxr.input[lxr.rp:])
 
 	if firstRune == '(' {
-		tok, err = lx.peekCommand()
+		tok, err = lxr.peekCommand()
 	} else if firstRune == '\'' {
-		tok, err = lx.peekQuote()
+		tok, err = lxr.peekQuote()
 	} else if isPunctuation(firstRune) {
-		tok, err = lx.peekPunctuation()
+		tok, err = lxr.peekPunctuation()
 	} else if unicode.IsLetter(firstRune) || unicode.IsNumber(firstRune) {
-		tok, err = lx.peekWord()
+		tok, err = lxr.peekWord()
 		if err == nil && (tok.Val == "a" || tok.Val == "A") {
 			tok.Id = token.ArticleA
 		}
 	} else {
-		tok, err = lx.peekUnknown()
+		tok, err = lxr.peekUnknown()
 	}
 
 	return tok, err
 }
 
 // Return the next token in the input text.
-func (lx *Lexer) NextToken() (token.Token, error) {
-	tok, err := lx.PeekNext()
+func (lxr *Lexer) NextToken() (token.Token, error) {
+	tok, err := lxr.PeekNext()
 
 	if err == nil {
-		lx.rp += len(tok.Val)
+		lxr.rp += len(tok.Val)
 	}
 
 	return tok, err

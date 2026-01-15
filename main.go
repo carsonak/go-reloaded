@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"os"
 
+	"go-reloaded/interpreter"
 	"go-reloaded/lexer"
-	"go-reloaded/token"
 )
 
 func main() {
@@ -15,7 +15,7 @@ func main() {
 	}
 
 	inputFile := os.Args[1]
-	// outputFile := os.Args[2]
+	outputFile := os.Args[2]
 	content, err := os.ReadFile(inputFile)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "ERROR: could not read file '", inputFile, "':", err)
@@ -23,19 +23,15 @@ func main() {
 	}
 
 	lxr := lexer.New(string(content))
+	output, err := interpreter.Interprate(lxr)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ERROR:", err)
+		os.Exit(1)
+	}
 
-	for {
-		tok, err := lxr.NextToken()
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "ERROR:", err)
-			os.Exit(1)
-		}
-
-		if tok.Id == token.EOF {
-			fmt.Println(tok.ToString())
-			break
-		}
-
-		fmt.Println(tok.ToString())
+	err = os.WriteFile(outputFile, []byte(output), 0o644)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ERROR: could not write to file", outputFile, ":", err)
+		os.Exit(1)
 	}
 }
