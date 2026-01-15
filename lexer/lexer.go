@@ -38,7 +38,7 @@ func countLeadingWhitespace(str string) int {
 	return end
 }
 
-// Get the first word in a string.
+// Return the first word in a string.
 // If the first rune is not a letter or number the returned string will be empty.
 func fisrtWord(s string) string {
 	end := 0
@@ -72,6 +72,7 @@ func isUnknown(r rune) bool {
 
 /////////////// PRIVATE METHODS ////////////////
 
+// Return the next command token without advancing the rune pointer.
 func (lxr *Lexer) peekCommand() (token.Token, error) {
 	str := lxr.input[lxr.rp:]
 	end := 0
@@ -132,6 +133,7 @@ func (lxr *Lexer) peekCommand() (token.Token, error) {
 	return tok, nil
 }
 
+// Return the next quote token without advancing the rune pointer.
 func (lxr *Lexer) peekQuote() (token.Token, error) {
 	str := lxr.input[lxr.rp:]
 	end := 0
@@ -157,6 +159,7 @@ func (lxr *Lexer) peekQuote() (token.Token, error) {
 	return token.Token{Id: token.Quote, Val: str[:end]}, nil
 }
 
+// Return the next punctuation token without advancing the rune pointer.
 func (lxr *Lexer) peekPunctuation() (token.Token, error) {
 	str := lxr.input[lxr.rp:]
 	end := 0
@@ -198,6 +201,7 @@ func (lxr *Lexer) peekWord() (token.Token, error) {
 	return token.Token{Id: token.Word, Val: str[:end]}, nil
 }
 
+// Return the next unknown token without advancing the rune pointer.
 func (lxr *Lexer) peekUnknown() (token.Token, error) {
 	str := lxr.input[lxr.rp:]
 	end := 0

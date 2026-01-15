@@ -4,6 +4,7 @@ import "fmt"
 
 type Type int
 
+// Token types.
 const (
 	Unknown Type = iota
 
@@ -26,11 +27,12 @@ const (
 // Represents a token used by the lexer.
 type Token struct {
 	Id   Type
-	Val  string
-	Args []string
+	Val  string   // The raw value of the token.
+	Args []string // Arguments of a command token.
 }
 
-var IdAsString = map[Type]string{
+// Token types as strings.
+var TokenTypeAsString = map[Type]string{
 	ArticleA:    "ArticleA",
 	Bin:         "Bin",
 	Cap:         "Cap",
@@ -44,6 +46,7 @@ var IdAsString = map[Type]string{
 	Word:        "Word",
 }
 
+// command token keywords
 var Keywords = map[string]Type{
 	"bin": Bin,
 	"cap": Cap,
@@ -52,6 +55,7 @@ var Keywords = map[string]Type{
 	"up":  Up,
 }
 
+// Return the string representation of Token struct.
 func (tok Token) ToString() string {
-	return fmt.Sprintf("{ %s, %q, %v }", IdAsString[tok.Id], tok.Val, tok.Args)
+	return fmt.Sprintf("{ %s, %q, %v }", TokenTypeAsString[tok.Id], tok.Val, tok.Args)
 }

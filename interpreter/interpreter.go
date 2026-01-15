@@ -61,18 +61,21 @@ func valOfLastNTokens(tokens []token.Token, tokenType token.Type, n int) []*stri
 	return result
 }
 
+// Capitalise the first letter of words in a slice.
 func capitaliseWords(words []*string) {
 	for _, wrd := range words {
 		*wrd = strings.ToUpper((*wrd)[:1]) + (*wrd)[1:]
 	}
 }
 
+// Turn every letter of words in a slice into lowercase.
 func lowerWords(words []*string) {
 	for _, wrd := range words {
 		*wrd = strings.ToLower(*wrd)
 	}
 }
 
+// Turn every letter of words in a slice into uppercase.
 func upperWords(words []*string) {
 	for _, wrd := range words {
 		*wrd = strings.ToUpper(*wrd)
@@ -81,6 +84,7 @@ func upperWords(words []*string) {
 
 ///////////////// PUBLIC FUNCTIONS ////////////////
 
+// Interprate a series of tokens from the lexer.
 func Interprate(lxr lexer.Lexer) (string, error) {
 	processed := []token.Token(nil)
 	currentTok, err := lxr.NextToken()
@@ -108,7 +112,7 @@ func Interprate(lxr lexer.Lexer) (string, error) {
 			prevTok = &processed[len(processed)-1]
 		case token.Bin, token.Hex:
 			if len(currentTok.Args) > 0 {
-				return "", fmt.Errorf("`%s` command does not take any arguments", token.IdAsString[currentTok.Id])
+				return "", fmt.Errorf("`%s` command does not take any arguments", token.TokenTypeAsString[currentTok.Id])
 			}
 
 			words := valOfLastNTokens(processed, token.Word, 1)
@@ -136,7 +140,7 @@ func Interprate(lxr lexer.Lexer) (string, error) {
 			*numString = fmt.Sprint(num)
 		case token.Cap, token.Low, token.Up:
 			if len(currentTok.Args) > 1 {
-				return "", fmt.Errorf("`%s` command takes atmost one argument", token.IdAsString[currentTok.Id])
+				return "", fmt.Errorf("`%s` command takes atmost one argument", token.TokenTypeAsString[currentTok.Id])
 			}
 
 			wordsToConvert := 1
@@ -144,12 +148,12 @@ func Interprate(lxr lexer.Lexer) (string, error) {
 			if len(currentTok.Args) == 1 {
 				wordsToConvert, err = strconv.Atoi(currentTok.Args[0])
 				if err != nil {
-					return "", fmt.Errorf("invalid argument to `%s` command: %v", token.IdAsString[currentTok.Id], err)
+					return "", fmt.Errorf("invalid argument to `%s` command: %v", token.TokenTypeAsString[currentTok.Id], err)
 				}
 			}
 
 			if wordsToConvert < 1 {
-				return "", fmt.Errorf("invalid argument to `%s` command", token.IdAsString[currentTok.Id])
+				return "", fmt.Errorf("invalid argument to `%s` command", token.TokenTypeAsString[currentTok.Id])
 			}
 
 			words := valOfLastNTokens(processed, token.Word, wordsToConvert)
@@ -157,7 +161,7 @@ func Interprate(lxr lexer.Lexer) (string, error) {
 			if len(words) < wordsToConvert {
 				return "", fmt.Errorf("not enough words before the `%s` "+
 					"command, expected %d got %d",
-					token.IdAsString[currentTok.Id], wordsToConvert, len(words))
+					token.TokenTypeAsString[currentTok.Id], wordsToConvert, len(words))
 			}
 
 			switch currentTok.Id {
