@@ -21,33 +21,39 @@ func isVowel(c byte) bool {
 }
 
 // Concatenate the values of a slice of tokens into a string.
-func tokensToString(tokens []token.Token) string {
-	output := ""
+func tokensToString(tokens []token.Token) (string, error) {
+	builder := strings.Builder{}
+	inQuotes := false
+	space := " "
 
 	for i, tok := range tokens {
-		if i > 0 && tok.Id != token.Punctuation {
-			output += " "
+		if i < 1 {
+			space = ""
+		} else if inQuotes && (tok.Id == token.Quote || tokens[i-1].Id == token.Quote) {
+			space = ""
+		} else if tok.Id == token.Punctuation {
+			space = ""
+		} else {
+			space = " "
 		}
 
 		if tok.Id == token.Quote {
-			tok.Val = "'" + strings.TrimSpace(tok.Val[1:len(tok.Val)-1]) + "'"
+			inQuotes = !inQuotes
 		}
 
-		output += tok.Val
+		builder.WriteString(space + tok.Val)
 	}
 
-	return output
+	output := builder.String()
+
+	if inQuotes {
+		return output, errors.New("missing closing quotation")
+	}
+
+	return output, nil
 }
 
-/*
-- Find the last `n` tokens of a given type in a slice and return their values.
-
-- @param tokens slice of tokens to search.
-
-- @param tokenType the type of the tokens to search for.
-
-- @param n positive non-zero number indicating the number of tokens to find.
-*/
+// Find the last `n` tokens of a given type in a slice and return their values.
 func valOfLastNTokens(tokens []token.Token, tokenType token.Type, n int) []*string {
 	result := []*string(nil)
 
@@ -87,84 +93,87 @@ func upperWords(words []*string) {
 // Interprate a series of tokens from the lexer.
 func Interprate(lxr lexer.Lexer) (string, error) {
 	processed := []token.Token(nil)
-	currentTok, err := lxr.NextToken()
+	currTok, err := lxr.NextToken()
 	var prevTok *token.Token = nil
 
-	for err == nil && currentTok.Id != token.EOF {
-		switch currentTok.Id {
-		case token.Punctuation:
-			if prevTok.Id == token.Punctuation {
-				prevTok.Val += currentTok.Val
-			} else {
-				processed = append(processed, currentTok)
-				prevTok = &processed[len(processed)-1]
-			}
-		case token.ArticleA, token.Quote, token.Unknown, token.Word:
-			if currentTok.Id == token.Word && prevTok != nil && prevTok.Id == token.ArticleA {
-				firstByte := currentTok.Val[0]
+loop:
+	for err == nil && currTok.Id != token.EOF {
+		switch currTok.Id {
+		case token.Punctuation, token.ArticleA, token.Quote, token.Unknown, token.Word:
+			if currTok.Id == token.Word && prevTok != nil && prevTok.Id == token.ArticleA {
+				firstByte := currTok.Val[0]
 				if isVowel(firstByte) || firstByte == 'h' {
 					prevTok.Val += "n"
 					prevTok = nil
 				}
 			}
 
-			processed = append(processed, currentTok)
+			processed = append(processed, currTok)
 			prevTok = &processed[len(processed)-1]
 		case token.Bin, token.Hex:
-			if len(currentTok.Args) > 0 {
-				return "", fmt.Errorf("`%s` command does not take any arguments", token.TokenTypeAsString[currentTok.Id])
+			if len(currTok.Args) > 0 {
+				err = fmt.Errorf(
+					"`%s` command does not take any arguments",
+					token.TokenTypeAsString[currTok.Id],
+				)
+				break loop
 			}
 
 			words := valOfLastNTokens(processed, token.Word, 1)
 
 			if len(words) < 1 {
-				return "", errors.New("missing number to convert before `(bin)` command")
+				err = fmt.Errorf(
+					"missing number before `%s` command",
+					token.TokenTypeAsString[currTok.Id],
+				)
+				break loop
 			}
 
 			numString := words[0]
 			var num int64
 
-			switch currentTok.Id {
+			switch currTok.Id {
 			case token.Bin:
 				num, err = strconv.ParseInt(*numString, 2, 0)
-				if err != nil {
-					return "", err
-				}
 			case token.Hex:
 				num, err = strconv.ParseInt(*numString, 16, 0)
-				if err != nil {
-					return "", err
-				}
 			}
 
-			*numString = fmt.Sprint(num)
+			if err == nil {
+				*numString = fmt.Sprint(num)
+			}
 		case token.Cap, token.Low, token.Up:
-			if len(currentTok.Args) > 1 {
-				return "", fmt.Errorf("`%s` command takes atmost one argument", token.TokenTypeAsString[currentTok.Id])
-			}
-
 			wordsToConvert := 1
 
-			if len(currentTok.Args) == 1 {
-				wordsToConvert, err = strconv.Atoi(currentTok.Args[0])
-				if err != nil {
-					return "", fmt.Errorf("invalid argument to `%s` command: %v", token.TokenTypeAsString[currentTok.Id], err)
-				}
+			if len(currTok.Args) > 1 {
+				err = fmt.Errorf(
+					"`%s` command takes at most one argument",
+					token.TokenTypeAsString[currTok.Id],
+				)
+				break loop
+			} else if len(currTok.Args) == 1 {
+				wordsToConvert, _ = strconv.Atoi(currTok.Args[0])
 			}
 
 			if wordsToConvert < 1 {
-				return "", fmt.Errorf("invalid argument to `%s` command", token.TokenTypeAsString[currentTok.Id])
+				err = fmt.Errorf(
+					"invalid argument to `%s` command",
+					token.TokenTypeAsString[currTok.Id],
+				)
+				break loop
 			}
 
 			words := valOfLastNTokens(processed, token.Word, wordsToConvert)
 
 			if len(words) < wordsToConvert {
-				return "", fmt.Errorf("not enough words before the `%s` "+
-					"command, expected %d got %d",
-					token.TokenTypeAsString[currentTok.Id], wordsToConvert, len(words))
+				err = fmt.Errorf(
+					"not enough words before the `%s` command, expected %d got %d",
+					token.TokenTypeAsString[currTok.Id], wordsToConvert, len(words),
+				)
+				break loop
 			}
 
-			switch currentTok.Id {
+			switch currTok.Id {
 			case token.Cap:
 				capitaliseWords(words)
 			case token.Low:
@@ -174,12 +183,12 @@ func Interprate(lxr lexer.Lexer) (string, error) {
 			}
 		}
 
-		currentTok, err = lxr.NextToken()
+		currTok, err = lxr.NextToken()
 	}
 
 	if err != nil {
 		return "", err
 	}
 
-	return tokensToString(processed), nil
+	return tokensToString(processed)
 }

@@ -133,32 +133,6 @@ func (lxr *Lexer) peekCommand() (token.Token, error) {
 	return tok, nil
 }
 
-// Return the next quote token without advancing the rune pointer.
-func (lxr *Lexer) peekQuote() (token.Token, error) {
-	str := lxr.input[lxr.rp:]
-	end := 0
-
-	for i, r := range str {
-		if i > 0 && r == '\'' {
-			end = i + 1
-			break
-		}
-	}
-
-	if end == 0 {
-		maxContextLen := 20
-		errorString := fmt.Sprintf("Missing closing quote: >%.*s", maxContextLen, str)
-
-		if len(str) > maxContextLen {
-			errorString += "..."
-		}
-
-		return token.Token{}, errors.New(errorString)
-	}
-
-	return token.Token{Id: token.Quote, Val: str[:end]}, nil
-}
-
 // Return the next punctuation token without advancing the rune pointer.
 func (lxr *Lexer) peekPunctuation() (token.Token, error) {
 	str := lxr.input[lxr.rp:]
@@ -246,7 +220,10 @@ func (lxr *Lexer) PeekNext() (token.Token, error) {
 	if firstRune == '(' {
 		tok, err = lxr.peekCommand()
 	} else if firstRune == '\'' {
-		tok, err = lxr.peekQuote()
+		tok = token.Token{
+			Id:  token.Quote,
+			Val: lxr.input[lxr.rp : lxr.rp+1],
+		}
 	} else if isPunctuation(firstRune) {
 		tok, err = lxr.peekPunctuation()
 	} else if unicode.IsLetter(firstRune) || unicode.IsNumber(firstRune) {

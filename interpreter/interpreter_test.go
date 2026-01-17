@@ -114,12 +114,54 @@ func TestQuoteTokens(t *testing.T) {
 	})
 
 	t.Run("odd spacing", func(t *testing.T) {
-		input := "'   May the force be with you '"
+		input := "'   May the \tforce be with you '"
 		expected := "'May the force be with you'"
 
 		output, err := Interprate(lexer.New(input))
 		if err != nil || output != expected {
 			t.Errorf("Input: %q\nOuput\t: %q\nExpected: %q\nError: %v", input, output, expected, err)
+		}
+	})
+
+	t.Run("separate quote", func(t *testing.T) {
+		input := "He said:'I am an optimist' , just yesterday."
+		expected := "He said: 'I am an optimist', just yesterday."
+
+		output, err := Interprate(lexer.New(input))
+		if err != nil || output != expected {
+			t.Errorf("Input: %q\nOuput\t: %q\nExpected: %q\nError: %v", input, output, expected, err)
+		}
+	})
+}
+
+func TestBadQuoteTokens(t *testing.T) {
+	t.Run("single quote", func(t *testing.T) {
+		input := "'"
+		expected := "ERROR"
+
+		_, err := Interprate(lexer.New(input))
+		if err == nil {
+			t.Errorf("Input: %q\nExpected: %q\nError: %v", input, expected, err)
+		}
+	})
+
+	t.Run("no closing quote", func(t *testing.T) {
+		input := "' World"
+		expected := "ERROR"
+
+		_, err := Interprate(lexer.New(input))
+		if err == nil {
+			t.Errorf("Input: %q\nExpected: %q\nError: %v", input, expected, err)
+		}
+	})
+
+	t.Run("no opening quote", func(t *testing.T) {
+		input := "Hello '"
+		expected := "ERROR"
+
+		_, err := Interprate(lexer.New(input))
+		if err == nil {
+			t.Errorf("Input: %q\nExpected: %q\nError: %v", input, expected, err)
 		}
 	})
 }
@@ -253,15 +295,69 @@ func TestBinCommandToken(t *testing.T) {
 }
 
 func TestCapCommandToken(t *testing.T) {
-	t.Skip()
+	t.Run("no arguments", func(t *testing.T) {
+		input := "I met James, FELIX, alice, george (cap) and Christina."
+		expected := "I met James, FELIX, alice, George and Christina."
+
+		output, err := Interprate(lexer.New(input))
+		if err != nil || output != expected {
+			t.Errorf("Input: %q; Ouput\t: %q; Expected: %q;", input, output, expected)
+		}
+	})
+
+	t.Run("single argument", func(t *testing.T) {
+		input := "I met James, FELIX, alice, george (cap, 4) and Christina."
+		expected := "I met James, FELIX, Alice, George and Christina."
+
+		output, err := Interprate(lexer.New(input))
+		if err != nil || output != expected {
+			t.Errorf("Input: %q; Ouput\t: %q; Expected: %q;", input, output, expected)
+		}
+	})
 }
 
 func TestLowCommandToken(t *testing.T) {
-	t.Skip()
+	t.Run("no arguments", func(t *testing.T) {
+		input := "I met JAMES, felix, ALICE, GEORGE (low) and Christina."
+		expected := "I met JAMES, felix, ALICE, george and Christina."
+
+		output, err := Interprate(lexer.New(input))
+		if err != nil || output != expected {
+			t.Errorf("Input: %q; Ouput\t: %q; Expected: %q;", input, output, expected)
+		}
+	})
+
+	t.Run("single argument", func(t *testing.T) {
+		input := "I met JAMES, felix, ALICE, GEORGE (low, 4) and Christina."
+		expected := "I met james, felix, alice, george and Christina."
+
+		output, err := Interprate(lexer.New(input))
+		if err != nil || output != expected {
+			t.Errorf("Input: %q; Ouput\t: %q; Expected: %q;", input, output, expected)
+		}
+	})
 }
 
 func TestUpCommandToken(t *testing.T) {
-	t.Skip()
+	t.Run("no arguments", func(t *testing.T) {
+		input := "I met James, FELIX, alice, george (up) and Christina."
+		expected := "I met James, FELIX, alice, GEORGE and Christina."
+
+		output, err := Interprate(lexer.New(input))
+		if err != nil || output != expected {
+			t.Errorf("Input: %q; Ouput\t: %q; Expected: %q;", input, output, expected)
+		}
+	})
+
+	t.Run("single argument", func(t *testing.T) {
+		input := "I met James, FELIX, alice, george (up, 4) and Christina."
+		expected := "I met JAMES, FELIX, ALICE, GEORGE and Christina."
+
+		output, err := Interprate(lexer.New(input))
+		if err != nil || output != expected {
+			t.Errorf("Input: %q; Ouput\t: %q; Expected: %q;", input, output, expected)
+		}
+	})
 }
 
 func TestAllTokens(t *testing.T) {
@@ -271,14 +367,16 @@ func TestAllTokens(t *testing.T) {
 		"   spring!IT!!!WAS THE (low, 3) winter of despair. (up, 3)  " +
 		"$ >_< 123 00- 123    ^ 77 & 2%19) 1234567890abcdef (hex) " +
 		"1001000110100010101100111100010010000101010111100110111101111 (bin) " +
-		"There it was. A amazing rock !   🧐 'Elton John '"
+		"There it was. A amazing rock !   🧐 'Elton John ' " +
+		"harold wilson (cap, 2) : ' I am a optimist ,but a optimist who carries a raincoat . '"
 	expected := "It was, it WAS " +
 		"Punctuation Tests Are... Kinda Boring " +
 		"Foolishness, itwastheepochofbelief,,, darkness it? " +
 		"spring! it!!! was the WINTER OF DESPAIR. " +
 		"$ >_< 123 00 - 123 ^ 77 & 2 % 19 ) 1311768467294899695 " +
 		"1311768467294899695 " +
-		"There it was. An amazing rock! 🧐 'Elton John'"
+		"There it was. An amazing rock! 🧐 'Elton John' " +
+		"Harold Wilson: 'I am an optimist, but an optimist who carries a raincoat.'"
 
 	output, err := Interprate(lexer.New(input))
 	if err != nil || output != expected {
